@@ -1,0 +1,17 @@
+{
+  "name": "galaga-game",
+  "version": "1.0.0",
+  "description": "Galaga-style arcade shooting game with Firebase",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "firebase": "^11.0.0"
+  }
+}
