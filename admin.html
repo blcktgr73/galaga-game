@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GALAGA - Admin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a2e; color: #fff; font-family: monospace; min-height: 100vh; }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 0; border-bottom: 1px solid #333; margin-bottom: 24px;
+    }
+    header h1 { color: #00e5ff; font-size: 24px; }
+    header .actions { display: flex; gap: 8px; }
+    header button {
+      padding: 6px 16px; font-size: 12px; font-family: monospace;
+      background: transparent; color: #aaa; border: 1px solid #555; border-radius: 3px; cursor: pointer;
+    }
+    header button:hover { color: #fff; border-color: #888; }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.05); border: 1px solid #333; border-radius: 6px; padding: 16px;
+    }
+    .stat-card .label { color: #888; font-size: 11px; text-transform: uppercase; }
+    .stat-card .value { color: #fff; font-size: 28px; font-weight: bold; margin-top: 4px; }
+
+    .user-table { width: 100%; border-collapse: collapse; }
+    .user-table th {
+      text-align: left; padding: 10px 12px; color: #888; font-size: 11px;
+      text-transform: uppercase; border-bottom: 1px solid #333;
+    }
+    .user-table td { padding: 10px 12px; border-bottom: 1px solid #1a1a3e; font-size: 13px; }
+    .user-table tr:hover td { background: rgba(255,255,255,0.03); }
+    .user-row .user-cell { display: flex; align-items: center; gap: 8px; }
+    .user-row img { width: 28px; height: 28px; border-radius: 50%; }
+    .user-row .name { color: #fff; }
+    .user-row .email { color: #888; font-size: 11px; }
+    .visit-count { color: #00e5ff; font-weight: bold; }
+
+    #loading { text-align: center; color: #888; padding: 40px; }
+    #no-access { text-align: center; color: #ff4444; padding: 40px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>GALAGA Admin</h1>
+      <div class="actions">
+        <button onclick="location.href='/'">Game</button>
+        <button id="refresh-btn">Refresh</button>
+      </div>
+    </header>
+
+    <div id="loading">Loading...</div>
+    <div id="no-access">관리자 권한이 없습니다.</div>
+
+    <div id="content" class="hidden">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="label">전체 사용자</div>
+          <div class="value" id="total-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">오늘 접속</div>
+          <div class="value" id="today-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">7일 내 접속</div>
+          <div class="value" id="week-users">0</div>
+        </div>
+      </div>
+
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>사용자</th>
+            <th>접속 횟수</th>
+            <th>마지막 접속</th>
+          </tr>
+        </thead>
+        <tbody id="user-list"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { authReady, getCurrentUser, getIsAdmin, getAdminUserList } from '/src/js/auth.js'
+
+    const loadingEl = document.getElementById('loading')
+    const noAccessEl = document.getElementById('no-access')
+    const contentEl = document.getElementById('content')
+
+    async function init() {
+      await authReady
+      const user = getCurrentUser()
+
+      if (!user || !getIsAdmin()) {
+        loadingEl.classList.add('hidden')
+        noAccessEl.style.display = 'block'
+        if (!user) {
+          noAccessEl.textContent = '로그인이 필요합니다. 메인 페이지에서 로그인해주세요.'
+        }
+        return
+      }
+
+      await loadUsers()
+    }
+
+    async function loadUsers() {
+      loadingEl.classList.remove('hidden')
+      contentEl.classList.add('hidden')
+
+      const users = await getAdminUserList()
+
+      const now = new Date()
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+
+      let todayCount = 0
+      let weekCount = 0
+
+      users.forEach(u => {
+        if (u.lastVisit) {
+          if (u.lastVisit >= todayStart) todayCount++
+          if (u.lastVisit >= weekAgo) weekCount++
+        }
+      })
+
+      document.getElementById('total-users').textContent = users.length
+      document.getElementById('today-users').textContent = todayCount
+      document.getElementById('week-users').textContent = weekCount
+
+      const tbody = document.getElementById('user-list')
+      tbody.innerHTML = ''
+
+      for (const u of users) {
+        const tr = document.createElement('tr')
+        tr.className = 'user-row'
+
+        const lastVisit = u.lastVisit ? formatRelativeTime(u.lastVisit) : '-'
+
+        tr.innerHTML = `
+          <td>
+            <div class="user-cell">
+              ${u.photoURL ? `<img src="${escapeHtml(u.photoURL)}" alt="">` : ''}
+              <div>
+                <div class="name">${escapeHtml(u.displayName || '이름 없음')}</div>
+                <div class="email">${escapeHtml(u.email)}</div>
+              </div>
+            </div>
+          </td>
+          <td class="visit-count">${u.visitCount}</td>
+          <td>${lastVisit}</td>
+        `
+        tbody.appendChild(tr)
+      }
+
+      loadingEl.classList.add('hidden')
+      contentEl.classList.remove('hidden')
+    }
+
+    function formatRelativeTime(date) {
+      const diff = Date.now() - date.getTime()
+      const minutes = Math.floor(diff / 60000)
+      if (minutes < 1) return '방금 전'
+      if (minutes < 60) return `${minutes}분 전`
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return `${hours}시간 전`
+      const days = Math.floor(hours / 24)
+      if (days < 30) return `${days}일 전`
+      return date.toLocaleDateString('ko-KR')
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div')
+      div.textContent = str
+      return div.innerHTML
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', loadUsers)
+
+    init()
+  </script>
+</body>
+</html>
