@@ -62,16 +62,23 @@ export class Game {
         break
 
       case STATES.GAME_OVER:
-        if (this.input.consumeKey('r') || this.input.consumeKey('R') || this.input.consumeEnter()) {
+        if (this.input.consumeKey('r') || this.input.consumeKey('R') || this.input.consumeEnter() || this.input.consumeTouch()) {
+          this._startGame()
+        }
+        break
+
+      case STATES.GAME_COMPLETE:
+        if (this.input.consumeKey('r') || this.input.consumeKey('R') || this.input.consumeEnter() || this.input.consumeTouch()) {
           this._startGame()
         }
         break
 
       case STATES.STAGE_CLEAR:
-        if (this.input.consumeEnter() || this.input.touch.active) {
+        if (this.input.consumeEnter() || this.input.consumeTouch()) {
           this.stage++
           if (this.stage > GAME_CONFIG.stages.total) {
-            this.state = STATES.GAME_OVER // Won the game
+            this._saveHighScore()
+            this.state = STATES.GAME_COMPLETE
           } else {
             this._startStage()
             this.state = STATES.PLAYING
@@ -308,6 +315,7 @@ export class Game {
     // Overlays
     if (this.state === STATES.PAUSED) this.ui.drawPause()
     if (this.state === STATES.GAME_OVER) this.ui.drawGameOver(this.player.score, this.player.score >= this.highScore)
+    if (this.state === STATES.GAME_COMPLETE) this.ui.drawGameComplete(this.player.score, this.player.score >= this.highScore)
     if (this.state === STATES.STAGE_CLEAR) this.ui.drawStageClear(this.stage, this.stageBonus)
 
     c.restore()

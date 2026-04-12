@@ -5,6 +5,7 @@ export class InputManager {
     this.canvas = canvas
     this.keys = {}
     this.touch = { active: false, x: 0, y: 0 }
+    this._touchStarted = false
     this.isMobile = 'ontouchstart' in window
 
     window.addEventListener('keydown', e => { this.keys[e.key] = true; e.preventDefault() })
@@ -28,6 +29,7 @@ export class InputManager {
     e.preventDefault()
     const pos = this._getCanvasPos(e)
     this.touch.active = true
+    this._touchStarted = true
     this.touch.x = pos.x
     this.touch.y = pos.y
   }
@@ -50,4 +52,5 @@ export class InputManager {
   consumeKey(key) { const v = this.keys[key]; this.keys[key] = false; return v }
   consumePause() { return this.consumeKey('Escape') || this.consumeKey('p') || this.consumeKey('P') }
   consumeEnter() { return this.consumeKey('Enter') }
+  consumeTouch() { const v = this._touchStarted; this._touchStarted = false; return v }
 }

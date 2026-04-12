@@ -68,7 +68,21 @@ export class UIManager {
     c.fillStyle = '#ffd700'; c.font = '18px monospace'
     c.fillText(`Bonus: +${bonus}`, this.W / 2, this.H / 2 + 10)
     c.fillStyle = '#aaa'; c.font = '14px monospace'
-    c.fillText('Press ENTER to Continue', this.W / 2, this.H / 2 + 50)
+    c.fillText('Press ENTER or TAP to Continue', this.W / 2, this.H / 2 + 50)
+  }
+
+  drawGameComplete(score, isHighScore) {
+    this._overlay(0.85)
+    const c = this.ctx
+    c.fillStyle = '#ffd700'; c.font = 'bold 40px monospace'; c.textAlign = 'center'
+    c.fillText('CONGRATULATIONS!', this.W / 2, this.H / 2 - 80)
+    c.fillStyle = '#4caf50'; c.font = 'bold 28px monospace'
+    c.fillText('GAME COMPLETE', this.W / 2, this.H / 2 - 35)
+    c.fillStyle = '#fff'; c.font = '20px monospace'
+    c.fillText(`Final Score: ${score}`, this.W / 2, this.H / 2 + 10)
+    if (isHighScore) { c.fillStyle = '#ffd700'; c.fillText('NEW HIGH SCORE!', this.W / 2, this.H / 2 + 40) }
+    c.fillStyle = '#aaa'; c.font = '14px monospace'
+    c.fillText('Press R or TAP to Play Again', this.W / 2, this.H / 2 + 80)
   }
 
   _overlay(alpha) {
