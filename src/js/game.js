@@ -210,6 +210,13 @@ export class Game {
       if (this.wave === this.wavesPerStage + 1) {
         this.sound.bossWarning()
         this.enemies.push(new Boss(GAME_CONFIG.canvas.width / 2, -40))
+      } else {
+        // Boss defeated → stage clear
+        this.stageBonus = this.damageTaken ? 0 : 1000
+        this.player.score += this.stageBonus
+        this.sound.stageClear()
+        this.state = STATES.STAGE_CLEAR
+        return
       }
     } else if (this.wave > this.wavesPerStage) {
       // Stage clear
